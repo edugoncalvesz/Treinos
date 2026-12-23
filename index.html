@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <!-- Faz a página se ajustar à largura do celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c0c0c">
+  <!-- Para instalar como app no celular -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Treinos">
+  <title>Meus Treinos</title>
+  <meta name="claude:search" content="App de treinos de academia para o celular: mostra o treino do dia, registra carga e repetições de cada série, soma os quilos levantados e conta treinos seguidos. Visual escuro com detalhes em mostarda.">
+
+  <!-- CSS: cuida do visual -->
+  <style>
+    /* Paleta e fontes: mude aqui e o app inteiro muda */
+    :root {
+      --fundo: #0c0c0c;
+      --cartao: #151514;
+      --linha: #2a2927;
+      --branco: #f4f1ea;
+      --cinza: #94918a;
+      --mostarda: #c59a2c;
+      --titulo: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", serif;
+      --texto: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--fundo); }
+    body {
+      margin: 0 auto;
+      max-width: 420px;
+      padding: 36px 22px 56px;
+      font: 15px/1.55 var(--texto);
+      color: var(--branco);
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2 { font-family: var(--titulo); font-weight: 400; line-height: 1.2; }
+    h1 { margin: 0 0 6px; font-size: 2rem; }
+    h2 { margin: 36px 0 10px; font-size: 1.35rem; }
+    p { margin: 4px 0 16px; color: var(--cinza); }
+    button, input { font: inherit; border-radius: 6px; border: 1px solid var(--linha); padding: 14px; }
+    button {
+      width: 100%; margin-top: 10px; background: transparent; color: var(--branco);
+      cursor: pointer; touch-action: manipulation; transition: border-color .2s, opacity .2s;
+    }
+    button:active { opacity: .7; }
+    button:focus-visible, input:focus { outline: 1px solid var(--mostarda); outline-offset: 2px; }
+    button.principal {
+      background: var(--mostarda); border-color: var(--mostarda); color: #0c0c0c;
+      font-size: .78rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; padding: 17px;
+    }
+    input { width: 100%; min-width: 0; background: var(--cartao); color: var(--branco); text-align: center; font-size: 1.05rem; }
+
+    .centro { text-align: center; }
+    .fogo {
+      display: flex; align-items: center; justify-content: center; gap: 22px; text-align: left;
+      padding: 22px 0; margin-top: 8px; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha);
+    }
+    .fogo svg { flex: none; }
+    .fogo b { display: block; font-family: var(--titulo); font-weight: 400; font-size: 1.25rem; }
+    .fogo small { display: block; color: var(--cinza); max-width: 180px; }
+    .chama { display: flex; align-items: center; gap: 8px; font: 2.6rem/1 var(--titulo); margin-bottom: 6px; color: var(--mostarda); }
+    .chama.apagada { color: var(--cinza); }
+    .icone { width: .7em; height: .7em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+
+    .destaque { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 26px 20px 20px; margin-top: 24px; }
+    .destaque small { color: var(--mostarda); font-size: .7rem; font-weight: 700; letter-spacing: .22em; }
+    .destaque h2 { margin: 10px 0; font-size: 1.55rem; }
+    nav.duplo { margin-top: 8px; gap: 0; justify-content: center; }
+    nav button {
+      border: 0; font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--cinza); padding: 16px 6px;
+    }
+    nav button + button { border-left: 1px solid var(--linha); border-radius: 0; }
+
+    button.dia { display: flex; justify-content: space-between; gap: 8px; margin-top: 0; padding: 18px 2px; border-width: 0 0 1px; border-radius: 0; text-align: right; }
+    button.dia span:first-child { text-transform: capitalize; text-align: left; }
+    button.dia.ativo { border-color: var(--mostarda); color: var(--mostarda); }
+    button.dia .icone { width: 1em; height: 1em; color: var(--mostarda); vertical-align: -2px; }
+
+    .linha { display: grid; grid-template-columns: 24px 1fr 1fr; gap: 8px; align-items: center; margin-top: 8px; }
+    .linha span { color: var(--cinza); text-align: center; font-size: .8rem; }
+    .duplo { display: flex; gap: 8px; }
+    .aviso { color: var(--mostarda); min-height: 1.2em; margin: 10px 0 0; }
+    .total { font: 3.6rem/1.1 var(--titulo); color: var(--mostarda); margin: 28px 0 0; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li { padding: 14px 0; border-bottom: 1px solid var(--linha); }
+    li small { color: var(--cinza); }
+    li.item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    button.redondo { flex: none; width: 34px; height: 34px; margin: 0; padding: 0; border-radius: 50%; color: var(--cinza); font-family: var(--titulo); }
+    button.marcar { border-color: var(--cinza); color: var(--branco); }
+    .cartao { border: 1px solid var(--linha); border-radius: 10px; padding: 14px; margin-top: 10px; }
+    .cartao.feito { background: var(--cartao); border-color: #4d411f; }
+    .cartao input { background: #1d1c1a; }
+    .topo { display: flex; align-items: center; gap: 12px; }
+    button.titulo { flex: 1; min-width: 0; margin: 0; padding: 2px; border: 0; text-align: left; font: 1.05rem/1.3 var(--titulo); }
+    button.titulo small { display: block; color: var(--cinza); font: .75rem var(--texto); margin-top: 3px; }
+    .feito button.marcar { background: var(--mostarda); border-color: var(--mostarda); color: #0c0c0c; font-weight: 700; }
+    dialog { max-width: 380px; width: calc(100% - 32px); background: var(--cartao); color: var(--branco); border: 1px solid var(--linha); border-radius: 12px; padding: 24px; }
+    dialog h2 { margin-top: 0; }
+    dialog::backdrop { background: rgba(0, 0, 0, .8); }
+  </style>
+</head>
+<body>
+  <!-- O conteúdo de cada tela é desenhado aqui pelo JavaScript -->
+  <main id="tela"></main>
+
+  <!-- Janela de pergunta "sim ou não" -->
+  <dialog id="pergunta">
+    <p></p>
+    <form method="dialog">
+      <button class="principal" value="sim">Sim</button>
+      <button value="nao">Cancelar</button>
+    </form>
+  </dialog>
+
+  <!-- Janela com a explicação do exercício -->
+  <dialog id="ajuda">
+    <h2></h2>
+    <ul></ul>
+    <form method="dialog"><button class="principal">Entendi</button></form>
+  </dialog>
+
+  <script>
+    // ===== 1. SEUS TREINOS (para mudar um exercício, mude aqui) =====
+    // series = quantas linhas aparecem · reps = meta · vezes = 2 quando são
+    // dois halteres ou um lado de cada vez (o total conta em dobro)
+    const TREINOS = {
+      A: { nome: 'Costas e bíceps', exercicios: [
+        { id: 'puxada-frontal', nome: 'Puxada frontal no cabo', series: 4, reps: '8-12' },
+        { id: 'graviton', nome: 'Barra fixa no graviton', series: 3, reps: '6-10', ajuda: true },
+        { id: 'remada-baixa', nome: 'Remada baixa no cabo', series: 3, reps: '8-12' },
+        { id: 'remada-unilateral', nome: 'Remada unilateral com halter', series: 3, reps: '8-12', vezes: 2, dica: 'Peso do halter. Repetições de um lado.' },
+        { id: 'rosca-scott', nome: 'Rosca Scott', series: 3, reps: '8-12', dica: 'Peso total (os dois braços).' },
+        { id: 'rosca-inclinada', nome: 'Rosca no banco inclinado', series: 3, reps: '10-12', vezes: 2, dica: 'Peso de um halter.' },
+        { id: 'rosca-martelo', nome: 'Rosca martelo', series: 3, reps: '10-12', vezes: 2, dica: 'Peso de um halter.' },
+      ]},
+      B: { nome: 'Peito e tríceps', exercicios: [
+        { id: 'supino-maquina', nome: 'Supino na máquina', series: 4, reps: '6-10' },
+        { id: 'supino-inclinado', nome: 'Supino inclinado com halteres', series: 4, reps: '8-12', vezes: 2, dica: 'Peso de um halter.' },
+        { id: 'voador', nome: 'Voador', series: 3, reps: '10-12' },
+        { id: 'triceps-corda', nome: 'Tríceps na polia com corda', series: 3, reps: '10-12' },
+        { id: 'triceps-acima', nome: 'Tríceps acima da cabeça no cabo', series: 3, reps: '10-12' },
+        { id: 'triceps-testa', nome: 'Tríceps testa', series: 3, reps: '8-12', dica: 'Peso total (barra + anilhas).' },
+      ]},
+      C: { nome: 'Pernas', exercicios: [
+        { id: 'leg-press', nome: 'Leg press 45°', series: 4, reps: '6-10', dica: 'Some as anilhas dos dois lados.' },
+        { id: 'extensora', nome: 'Cadeira extensora', series: 4, reps: '10-12' },
+        { id: 'mesa-flexora', nome: 'Mesa flexora', series: 4, reps: '8-12' },
+        { id: 'cadeira-flexora', nome: 'Cadeira flexora', series: 3, reps: '10-12' },
+        { id: 'panturrilha', nome: 'Panturrilha na máquina', series: 4, reps: '10-12' },
+      ]},
+      D: { nome: 'Costas e bíceps', exercicios: [
+        { id: 'puxada-supinada', nome: 'Puxada supinada no cabo', series: 4, reps: '8-12' },
+        { id: 'puxada-triangulo', nome: 'Puxada com triângulo', series: 3, reps: '8-12' },
+        { id: 'remada-curvada', nome: 'Remada curvada com barra', series: 3, reps: '8-12', dica: 'Peso total (barra + anilhas).' },
+        { id: 'remada-cabo-uni', nome: 'Remada unilateral no cabo', series: 3, reps: '10-12', vezes: 2, dica: 'Repetições de um lado.' },
+        { id: 'rosca-barra', nome: 'Rosca direta com barra', series: 3, reps: '8-12', dica: 'Peso total (barra + anilhas).' },
+        { id: 'rosca-polia', nome: 'Rosca na polia baixa', series: 3, reps: '10-12' },
+        { id: 'rosca-concentrada', nome: 'Rosca concentrada', series: 3, reps: '10-12', vezes: 2, dica: 'Peso do halter. Repetições de um braço.' },
+      ]},
+      E: { nome: 'Peito e tríceps', exercicios: [
+        { id: 'supino-reto-halter', nome: 'Supino reto com halteres', series: 4, reps: '8-12', vezes: 2, dica: 'Peso de um halter.' },
+        { id: 'crucifixo-inclinado', nome: 'Crucifixo inclinado com halteres', series: 3, reps: '10-12', vezes: 2, dica: 'Peso de um halter.' },
+        { id: 'crossover', nome: 'Crossover no cabo', series: 3, reps: '10-12', vezes: 2, dica: 'Peso de um lado.' },
+        { id: 'mergulho-graviton', nome: 'Mergulho no graviton', series: 3, reps: '8-12', ajuda: true },
+        { id: 'triceps-barra', nome: 'Tríceps na polia com barra', series: 3, reps: '10-12' },
+        { id: 'triceps-frances', nome: 'Tríceps francês com halter', series: 3, reps: '10-12', dica: 'Um halter, com as duas mãos.' },
+      ]},
+      F: { nome: 'Pernas', exercicios: [
+        { id: 'goblet', nome: 'Agachamento com halter (goblet)', series: 4, reps: '8-12' },
+        { id: 'stiff', nome: 'Stiff com halteres', series: 4, reps: '8-12', vezes: 2, dica: 'Peso de um halter.' },
+        { id: 'extensora-uni', nome: 'Extensora, uma perna por vez', series: 3, reps: '10-12', vezes: 2, dica: 'Repetições de uma perna.' },
+        { id: 'flexora-uni', nome: 'Flexora, uma perna por vez', series: 3, reps: '10-12', vezes: 2, dica: 'Repetições de uma perna.' },
+        { id: 'panturrilha-leg', nome: 'Panturrilha no leg press', series: 4, reps: '10-12', dica: 'Some as anilhas dos dois lados.' },
+      ]},
+    };
+
+    // O que se busca em cada treino
+    const OBJETIVO = {
+      A: 'Construir a base das costas com puxadas e remadas pesadas, e trabalhar os bíceps.',
+      B: 'Ganhar força no supino e volume no peito, com atenção à parte de cima. Depois, tríceps.',
+      C: 'Força no leg press e trabalho completo da frente e de trás da coxa, mais panturrilha.',
+      D: 'Costas com pegadas diferentes das do treino A, e bíceps de outros jeitos.',
+      E: 'Peito com halteres e cabo, em movimentos diferentes do treino B. Depois, tríceps.',
+      F: 'Pernas com agachamento, stiff e uma perna por vez, para equilibrar os dois lados.',
+    };
+
+    // Texto que aparece no botão "?" de cada exercício
+    const COMO = {
+      'puxada-frontal': ['Sente e prenda as coxas no apoio. Segure a barra um pouco além da largura dos ombros.', 'Puxe a barra até o alto do peito, levando os cotovelos para baixo.', 'Suba devagar até quase esticar os braços.', 'Evite: jogar o tronco para trás ou puxar atrás da nuca.'],
+      'graviton': ['Escolha o peso de ajuda, apoie os joelhos na plataforma e segure firme.', 'Suba puxando os cotovelos para baixo, até o queixo chegar perto das mãos.', 'Desça controlando até quase esticar os braços.', 'Evite: encolher os ombros ou soltar o corpo na descida. Segure nos apoios ao sair.'],
+      'remada-baixa': ['Sente, apoie os pés e deixe os joelhos um pouco dobrados. Costas retas.', 'Puxe o pegador até a barriga, juntando as escápulas (os ossos das costas).', 'Estique os braços devagar.', 'Evite: balançar o tronco para ganhar impulso.'],
+      'remada-unilateral': ['Apoie um joelho e a mão do mesmo lado no banco. Costas retas, halter na outra mão.', 'Puxe o halter em direção ao quadril, com o cotovelo junto do corpo.', 'Desça devagar. Termine as repetições e troque de lado.', 'Evite: girar o tronco.'],
+      'rosca-scott': ['Apoie a parte de trás dos braços no banco e segure a barra com as palmas para cima.', 'Dobre os cotovelos, levando a barra em direção aos ombros.', 'Desça devagar até quase esticar.', 'Evite: esticar o cotovelo com tranco ou tirar os braços do apoio.'],
+      'rosca-inclinada': ['Deite no banco inclinado (cerca de 45 a 60 graus), braços soltos com um halter em cada mão.', 'Dobre os cotovelos com as palmas para cima, sem movê-los para a frente.', 'Desça devagar até o braço quase esticar.', 'Evite: desencostar as costas do banco.'],
+      'rosca-martelo': ['Em pé, um halter em cada mão, palmas viradas uma para a outra.', 'Dobre os cotovelos sem girar os punhos.', 'Desça devagar.', 'Evite: balançar o corpo ou afastar os cotovelos do tronco.'],
+      'supino-maquina': ['Ajuste o banco para os pegadores ficarem na altura do meio do peito.', 'Encoste as costas e empurre até quase esticar os braços.', 'Volte devagar até sentir o peito alongar.', 'Evite: travar os cotovelos ou tirar os ombros do encosto.'],
+      'supino-inclinado': ['Banco inclinado (cerca de 30 a 45 graus), pés no chão, halteres ao lado do peito.', 'Empurre para cima até quase esticar os braços.', 'Desça devagar até os halteres ficarem na linha do peito.', 'Evite: bater os halteres ou abrir demais os cotovelos.'],
+      'voador': ['Ajuste o banco para as mãos ficarem na altura do peito. Cotovelos levemente dobrados.', 'Feche os braços à frente, como num abraço, e aperte o peito.', 'Abra devagar.', 'Evite: abrir além do que os ombros aceitam sem dor.'],
+      'triceps-corda': ['De frente para a polia alta, cotovelos colados ao corpo.', 'Empurre a corda para baixo até esticar, separando as pontas no final.', 'Suba devagar até o antebraço passar um pouco da horizontal.', 'Evite: mover os cotovelos ou jogar o peso do corpo.'],
+      'triceps-acima': ['Polia baixa ou média com corda. Fique de costas para ela, mãos atrás da cabeça.', 'Estique os braços para cima e para a frente, com os cotovelos apontados para a frente.', 'Volte devagar, sentindo alongar.', 'Evite: arquear a lombar ou abrir muito os cotovelos.'],
+      'triceps-testa': ['Deite no banco com a barra acima do peito, braços esticados.', 'Dobre só os cotovelos, descendo a barra em direção à testa ou um pouco atrás.', 'Estique de volta.', 'Evite: carga alta sem controle. Na dúvida, peça alguém para acompanhar.'],
+      'puxada-supinada': ['Sente, prenda as coxas e segure a barra com as palmas viradas para você, na largura dos ombros.', 'Puxe até o alto do peito, com os cotovelos perto do corpo.', 'Suba devagar.', 'Evite: balançar o tronco.'],
+      'puxada-triangulo': ['Sente, prenda as coxas e segure o triângulo na polia alta.', 'Puxe em direção ao meio do peito, descendo os cotovelos.', 'Suba devagar, deixando as costas alongarem.', 'Evite: deitar o tronco para trás.'],
+      'remada-curvada': ['Em pé, joelhos um pouco dobrados, tronco inclinado para a frente e costas retas.', 'Puxe a barra em direção à barriga, juntando as escápulas.', 'Desça devagar.', 'Evite: arredondar as costas. Comece leve.'],
+      'remada-cabo-uni': ['De frente para a polia na altura do peito ou mais baixa, segure o pegador com uma mão.', 'Puxe o cotovelo para trás, junto do corpo.', 'Estique devagar. Depois troque de lado.', 'Evite: girar o tronco para ganhar impulso.'],
+      'rosca-barra': ['Em pé, segure a barra com as palmas para a frente.', 'Dobre os cotovelos sem tirá-los do lado do corpo.', 'Desça devagar.', 'Evite: balançar o quadril.'],
+      'rosca-polia': ['De frente para a polia baixa, segure a barra com as palmas para cima.', 'Dobre os cotovelos até a barra chegar perto do peito.', 'Desça devagar.', 'Evite: afastar os cotovelos do tronco.'],
+      'rosca-concentrada': ['Sentado, apoie a parte de trás do braço na parte de dentro da coxa.', 'Dobre o cotovelo levando o halter ao ombro.', 'Desça devagar. Depois troque de braço.', 'Evite: ajudar com o ombro ou o tronco.'],
+      'supino-reto-halter': ['Deite no banco reto, pés no chão, halteres ao lado do peito.', 'Empurre para cima até quase esticar os braços.', 'Desça devagar até a linha do peito.', 'Evite: abrir demais os cotovelos.'],
+      'crucifixo-inclinado': ['No banco inclinado, halteres acima do peito e cotovelos levemente dobrados.', 'Abra os braços em arco até sentir o peito alongar.', 'Feche de volta, como num abraço.', 'Evite: descer demais ou usar carga alta.'],
+      'crossover': ['Fique entre duas polias altas, um pé à frente, um pegador em cada mão.', 'Leve as mãos para a frente e para baixo, com os cotovelos levemente dobrados.', 'Volte devagar.', 'Evite: transformar o movimento em empurrão.'],
+      'mergulho-graviton': ['Escolha o peso de ajuda, apoie os joelhos e segure nas barras paralelas.', 'Desça até os cotovelos ficarem perto de 90 graus.', 'Empurre até quase esticar os braços.', 'Evite: descer demais se o ombro incomodar.'],
+      'triceps-barra': ['De frente para a polia alta, cotovelos colados ao corpo.', 'Empurre a barra para baixo até esticar.', 'Suba devagar.', 'Evite: jogar o peso do corpo sobre a barra.'],
+      'triceps-frances': ['Sentado, segure um halter com as duas mãos acima da cabeça.', 'Desça atrás da cabeça, dobrando só os cotovelos.', 'Estique de volta.', 'Evite: arquear a lombar.'],
+      'goblet': ['Segure um halter junto ao peito, pés um pouco além da largura do quadril.', 'Agache com o peito erguido e os joelhos na direção dos pés.', 'Suba empurrando o chão.', 'Evite: tirar os calcanhares do chão.'],
+      'stiff': ['Em pé, halteres à frente das coxas, joelhos um pouco dobrados.', 'Leve o quadril para trás, descendo os halteres rente às pernas, com as costas retas.', 'Suba quando sentir alongar atrás da coxa.', 'Evite: arredondar as costas. Comece leve.'],
+      'extensora-uni': ['Ajuste como na cadeira extensora e use uma perna.', 'Estique e segure um instante.', 'Desça devagar e troque de perna.', 'Evite: girar o quadril.'],
+      'flexora-uni': ['Ajuste como na cadeira ou mesa flexora e use uma perna.', 'Dobre o joelho.', 'Volte devagar e troque de perna.', 'Evite: levantar o quadril ou torcer o corpo.'],
+      'panturrilha-leg': ['No leg press, apoie só a parte da frente dos pés na borda de baixo da plataforma, joelhos levemente dobrados.', 'Empurre com a ponta dos pés.', 'Volte devagar até alongar.', 'Deixe as travas de segurança acionadas, se a máquina permitir, para os pés não escaparem com a carga solta.'],
+      'leg-press': ['Encoste bem as costas e o quadril. Pés na plataforma, na largura dos ombros. Solte as travas.', 'Desça até onde o quadril continuar encostado.', 'Empurre com o pé inteiro, sem travar os joelhos. Trave a máquina ao terminar.', 'Evite: joelhos caindo para dentro.'],
+      'extensora': ['Ajuste o encosto para o joelho alinhar com o eixo da máquina. Rolo logo acima do pé.', 'Estique as pernas e segure um instante.', 'Desça devagar.', 'Evite: chutar o peso ou levantar o quadril do banco.'],
+      'mesa-flexora': ['Deite de bruços, joelhos alinhados com o eixo e rolo acima do calcanhar.', 'Dobre os joelhos, trazendo o rolo em direção ao bumbum.', 'Desça devagar.', 'Evite: levantar o quadril do apoio.'],
+      'cadeira-flexora': ['Sente com o joelho alinhado ao eixo, rolo atrás do tornozelo e apoio firme sobre as coxas.', 'Dobre os joelhos, puxando o rolo para baixo e para trás.', 'Volte devagar.', 'Evite: desencostar as costas.'],
+      'panturrilha': ['Apoie a parte da frente dos pés na plataforma, com os calcanhares livres.', 'Suba na ponta dos pés o máximo que conseguir e segure um instante.', 'Desça devagar até alongar.', 'Evite: repetições curtas e quicando.'],
+    };
+
+    const botaoAjuda = (id) => `<button class="redondo" data-ajuda="${id}" aria-label="Como fazer">?</button>`;
+
+    // Um único ouvinte cuida de todos os botões "?"
+    document.addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-ajuda]');
+      if (!botao) return;
+      const exercicio = Object.values(TREINOS).flatMap((t) => t.exercicios).find((e) => e.id === botao.dataset.ajuda);
+      const passos = COMO[exercicio.id] || ['Ainda sem explicação. Peça ajuda a um instrutor.'];
+      const janela = document.getElementById('ajuda');
+      janela.querySelector('h2').textContent = exercicio.nome;
+      janela.querySelector('ul').innerHTML = passos.map((p) => `<li>${p}</li>`).join('');
+      janela.showModal();
+    });
+
+    // Dia da semana (0 = domingo) -> treino. null = descanso
+    const AGENDA = [null, 'A', 'B', 'C', 'D', 'E', null];
+    const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+    // Na quarta, C e F se revezam: faz o contrário do último treino de pernas
+    function treinoDoDia(dia) {
+      if (AGENDA[dia] !== 'C') return AGENDA[dia];
+      const pernas = historico.find((t) => t.treino === 'C' || t.treino === 'F');
+      if (!pernas) return 'C';
+      if (pernas.data === new Date().toLocaleDateString('pt-BR')) return pernas.treino;
+      return pernas.treino === 'C' ? 'F' : 'C';
+    }
+
+    // ===== 2. MEMÓRIA (fica salva no aparelho) =====
+    function ler(chave, padrao) {
+      try { return JSON.parse(localStorage.getItem(chave)) || padrao; }
+      catch { return padrao; }
+    }
+    function gravar(chave, valor) {
+      try { localStorage.setItem(chave, JSON.stringify(valor)); }
+      catch { console.warn('Não consegui salvar neste navegador.'); }
+    }
+
+    // Pergunta "sim ou não" dentro da própria página (o link publicado bloqueia o confirm)
+    function perguntar(texto) {
+      const janela = document.getElementById('pergunta');
+      janela.querySelector('p').textContent = texto;
+      janela.returnValue = '';
+      janela.showModal();
+      return new Promise((resolver) =>
+        janela.addEventListener('close', () => resolver(janela.returnValue === 'sim'), { once: true }));
+    }
+
+    let historico = ler('treinos-historico', []); // treinos terminados
+    let atual = ler('treino-atual', null);        // treino em andamento
+
+    const tela = document.getElementById('tela');
+    const salvarAtual = () => gravar('treino-atual', atual);
+    const numero = (texto) => Number(String(texto).replace(',', '.'));
+    const kg = (valor) => Math.round(valor).toLocaleString('pt-BR') + ' kg';
+    const serieCompleta = (s) => s.kg !== '' && numero(s.kg) >= 0 && numero(s.reps) > 0;
+    const serieVazia = (s) => s.kg === '' && s.reps === '';
+
+    // Procura o que você fez da última vez neste exercício
+    function ultimaVez(id) {
+      for (const treino of historico) {
+        if (treino.feitos[id]) return treino.feitos[id];
+      }
+      return null;
+    }
+
+    // Desenha uma tela e devolve uma função para ligar os botões
+    function desenhar(html) {
+      tela.innerHTML = html;
+      window.scrollTo(0, 0);
+      return (id, acao) => document.getElementById(id).addEventListener('click', acao);
+    }
+
+    // ===== FOGUINHO E PERSONAGEM =====
+
+    // Conta os treinos seguidos, voltando dia por dia. Fim de semana não quebra,
+    // e o dia de hoje só conta contra você depois que ele acaba.
+    function sequencia() {
+      const treinados = new Set(historico.map((t) => t.data));
+      const dia = new Date();
+      let total = 0;
+      for (let i = 0; i < 3000; i++, dia.setDate(dia.getDate() - 1)) {
+        if (dia.getDay() === 0 || dia.getDay() === 6) continue;
+        if (treinados.has(dia.toLocaleDateString('pt-BR'))) total++;
+        else if (i > 0) break;
+      }
+      return total;
+    }
+
+    // Fases do personagem: [dias necessários, nome]
+    const FASES = [[0, 'Começando'], [1, 'Aquecendo'], [3, 'Firme'], [5, 'Forte'], [10, 'Muito forte'], [20, 'Lenda']];
+
+    // Medalhão: a silhueta ganha ombros e braços a cada fase, e o anel
+    // mostra quanto falta para a próxima (progresso vai de 0 a 1)
+    function personagem(fase, progresso) {
+      const o = 13 + fase * 3;    // metade da largura dos ombros
+      const b = 5 + fase * 1.6;   // grossura dos braços
+      return `<svg viewBox="0 0 120 120" width="112" height="112" role="img" aria-label="Seu personagem">
+        <circle cx="60" cy="60" r="56" fill="none" stroke="var(--linha)" stroke-width="2"/>
+        <circle cx="60" cy="60" r="56" fill="none" stroke="var(--mostarda)" stroke-width="2"
+          pathLength="100" stroke-dasharray="${progresso * 100} 100" transform="rotate(-90 60 60)"/>
+        <g stroke="var(--branco)" stroke-width="${b}" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M${60 - o} 56 L${52 - o} 71 L${55 - o} 49"/>
+          <path d="M${60 + o} 56 L${68 + o} 71 L${65 + o} 49"/>
+        </g>
+        <path d="M${60 - o} 52 Q60 45 ${60 + o} 52 L69 90 H51 Z" fill="var(--branco)"/>
+        <circle cx="60" cy="35" r="10" fill="var(--branco)"/>
+      </svg>`;
+    }
+
+    const CHAMA = '<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 7 7 7 13a7 7 0 0 1-14 0c0-3 1.5-5 3-6 0 2 .8 3 2 3.500C9.500 8 10.500 5 12 2z"/></svg>';
+
+    function cartaoFogo() {
+      const dias = sequencia();
+      const fase = FASES.findLastIndex(([minimo]) => dias >= minimo);
+      const proxima = FASES[fase + 1];
+      const faltam = proxima ? proxima[0] - dias : 0;
+      return `<div class="fogo">
+        ${personagem(fase, proxima ? (dias - FASES[fase][0]) / (proxima[0] - FASES[fase][0]) : 1)}
+        <div>
+          <div class="chama ${dias ? '' : 'apagada'}">${CHAMA}${dias}</div>
+          <b>${FASES[fase][1]}</b>
+          <small>${proxima ? `Falta${faltam > 1 ? 'm' : ''} ${faltam} treino${faltam > 1 ? 's' : ''} para "${proxima[1]}"` : 'Fase máxima!'}</small>
+        </div>
+      </div>`;
+    }
+
+    // ===== 3. TELA INICIAL =====
+    // Botão "começar", usado na tela inicial e na tela do treino
+    async function comecar(letra) {
+      if (atual && !(await perguntar('Descartar o treino em andamento?'))) return;
+      atual = { treino: letra, data: new Date().toLocaleDateString('pt-BR'), series: {}, ok: {},
+        aberto: TREINOS[letra].exercicios[0].id };
+      salvarAtual();
+      checklist();
+    }
+
+    // Tela inicial: só o essencial
+    function inicio() {
+      const hoje = new Date();
+      const doDia = treinoDoDia(hoje.getDay()); // null no fim de semana
+
+      const ligar = desenhar(`
+        <div class="centro">
+          <h1>Meus Treinos</h1>
+          <p>Hoje é ${hoje.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          ${cartaoFogo()}
+          <div class="destaque">
+            ${doDia ? `
+              <small>TREINO DE HOJE</small>
+              <h2>Treino ${doDia}: ${TREINOS[doDia].nome}</h2>
+              <p>${OBJETIVO[doDia]}</p>` : `
+              <small>HOJE É DESCANSO</small>
+              <p>Aproveite para recuperar. Se quiser treinar, escolha um dia em "Semana".</p>`}
+            ${atual ? `<button class="principal" id="continuar">Continuar treino ${atual.treino} (${atual.data})</button>` : ''}
+            ${doDia ? `<button class="${atual ? '' : 'principal'}" id="comecar">Começar treino ${doDia}</button>` : ''}
+          </div>
+          <nav class="duplo">
+            ${doDia ? '<button id="verHoje">Exercícios</button>' : ''}
+            <button id="verSemana">Semana</button>
+            <button id="verHistorico">Histórico</button>
+          </nav>
+        </div>
+      `);
+
+      if (atual) ligar('continuar', () => checklist());
+      if (doDia) ligar('comecar', () => comecar(doDia));
+      if (doDia) ligar('verHoje', () => verTreino(doDia, inicio));
+      ligar('verSemana', verSemana);
+      ligar('verHistorico', verHistorico);
+    }
+
+    // Exercícios de um treino; "voltar" é a tela de onde você veio
+    function verTreino(letra, voltar) {
+      const treino = TREINOS[letra];
+      const anterior = historico.find((t) => t.treino === letra);
+      const parDePernas = { C: 'F', F: 'C' }[letra];
+
+      const ligar = desenhar(`
+        <div class="centro">
+          <h1>Treino ${letra}</h1>
+          <p>${treino.nome}. ${OBJETIVO[letra]}</p>
+        </div>
+        <ul>${treino.exercicios.map((e) => `<li class="item"><span>${e.nome} <small>· ${e.series} x ${e.reps}</small></span>${botaoAjuda(e.id)}</li>`).join('')}</ul>
+        ${anterior ? `<p class="centro">Última vez: ${anterior.data}, ${kg(anterior.total)}</p>` : ''}
+        <button class="principal" id="comecar">Começar treino ${letra}</button>
+        ${parDePernas ? `<button id="trocar">Trocar para o treino ${parDePernas}</button>` : ''}
+        <button id="voltar">‹ Voltar</button>
+      `);
+
+      ligar('comecar', () => comecar(letra));
+      if (parDePernas) ligar('trocar', () => verTreino(parDePernas, voltar));
+      ligar('voltar', () => voltar());
+    }
+
+    function verSemana() {
+      const hoje = new Date();
+      // Os cinco dias desta semana, de segunda a sexta
+      const semana = [1, 2, 3, 4, 5].map((dia) => {
+        const data = new Date(hoje);
+        data.setDate(hoje.getDate() - ((hoje.getDay() + 6) % 7) + dia - 1);
+        const feito = historico.find((t) => t.data === data.toLocaleDateString('pt-BR'));
+        return { dia, letra: feito?.treino || treinoDoDia(dia), feito };
+      });
+
+      const ligar = desenhar(`
+        <div class="centro"><h1>Sua semana</h1><p>Toque em um dia para ver o treino.</p></div>
+        ${semana.map((s) => `<button id="dia${s.dia}" class="dia ${s.dia === hoje.getDay() ? 'ativo' : ''}">
+          <span>${DIAS[s.dia]}${s.dia === hoje.getDay() ? ' (hoje)' : ''}</span>
+          <span>${s.letra} · ${TREINOS[s.letra].nome} ${s.feito ? CHAMA : ''}</span></button>`).join('')}
+        <button id="voltar">‹ Início</button>
+      `);
+
+      semana.forEach((s) => ligar('dia' + s.dia, () => verTreino(s.letra, verSemana)));
+      ligar('voltar', () => inicio());
+    }
+
+    function verHistorico() {
+      const ligar = desenhar(`
+        <div class="centro"><h1>Histórico</h1></div>
+        ${historico.length
+          ? `<ul>${historico.slice(0, 30).map((t) => `<li class="item"><span>${t.data} · Treino ${t.treino}</span><b>${kg(t.total)}</b></li>`).join('')}</ul>`
+          : '<p class="centro">Seus treinos terminados aparecem aqui.</p>'}
+        ${window.claude ? '' : `
+          <h2>Backup</h2>
+          <p id="recado">Os treinos ficam só neste celular. Salve um backup de vez em quando.</p>
+          <button id="exportar">Salvar backup</button>
+          <button id="importar">Restaurar backup</button>
+          <input type="file" id="arquivo" accept=".json,application/json" hidden>`}
+        <button id="voltar">‹ Início</button>
+      `);
+      ligar('voltar', () => inicio());
+      if (window.claude) return;
+
+      ligar('exportar', () => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(historico)], { type: 'application/json' }));
+        link.download = 'backup-treinos.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      });
+      const arquivo = document.getElementById('arquivo');
+      ligar('importar', () => arquivo.click());
+      arquivo.addEventListener('change', async () => {
+        try {
+          restaurar(JSON.parse(await arquivo.files[0].text()));
+          verHistorico();
+        } catch {
+          document.getElementById('recado').textContent = 'Esse arquivo não é um backup válido.';
+        }
+      });
+    }
+
+    // Junta o backup com o que já existe, aceitando só o que tem o formato certo
+    function restaurar(lista) {
+      const limpo = (v) => (Number.isFinite(numero(v)) ? String(v) : '');
+      const juntos = new Map(historico.map((t) => [horario(t), t]));
+      for (const t of lista) {
+        if (!TREINOS[t.treino] || !/^\d{2}\/\d{2}\/\d{4}$/.test(t.data) || !Number.isFinite(t.total)) throw new Error('formato');
+        const feitos = {};
+        for (const [id, series] of Object.entries(t.feitos)) {
+          feitos[id] = series.map((s) => ({ kg: limpo(s.kg), reps: limpo(s.reps) }));
+        }
+        const registro = { treino: t.treino, data: t.data, total: t.total, feitos, quando: Number(horario(t)) };
+        juntos.set(registro.quando, registro);
+      }
+      historico = [...juntos.values()].sort((a, b) => horario(b) - horario(a));
+      gravar('treinos-historico', historico);
+    }
+
+    // ===== 4. TELA DO TREINO (checklist) =====
+
+    // Na primeira vez, cria as linhas já com os números da última vez
+    function seriesDe(e) {
+      if (!atual.series[e.id]) {
+        const anterior = ultimaVez(e.id);
+        const quantas = anterior ? Math.max(e.series, anterior.length) : e.series;
+        atual.series[e.id] = Array.from({ length: quantas }, (_, i) => ({ ...(anterior?.[i] || { kg: '', reps: '' }) }));
+        salvarAtual();
+      }
+      return atual.series[e.id];
+    }
+
+    // Só dá para marcar como feito se os números estiverem certos
+    function podeMarcar(e) {
+      const series = seriesDe(e);
+      return series.some(serieCompleta) && !series.some((s) => !serieVazia(s) && !serieCompleta(s));
+    }
+
+    function checklist(aviso = '') {
+      const lista = TREINOS[atual.treino].exercicios;
+      const feitos = lista.filter((e) => atual.ok[e.id]).length;
+      const posicao = window.scrollY;
+
+      const ligar = desenhar(`
+        <p>Treino ${atual.treino} · ${feitos} de ${lista.length} feitos</p>
+        <h1>${TREINOS[atual.treino].nome}</h1>
+        <div id="cartoes"></div>
+        <button class="principal" id="terminar">Terminar treino</button>
+        <button id="voltar">‹ Início</button>
+      `);
+      window.scrollTo(0, posicao); // continua onde você estava
+
+      for (const e of lista) {
+        const aberto = atual.aberto === e.id;
+        const feito = atual.ok[e.id];
+        const cartao = document.createElement('div');
+        cartao.className = 'cartao' + (feito ? ' feito' : '');
+        cartao.id = 'cartao-' + e.id;
+        cartao.innerHTML = `
+          <div class="topo">
+            <button class="redondo marcar" aria-label="Marcar como feito">${feito ? '✓' : ''}</button>
+            <button class="titulo">${e.nome}<small>${e.series} x ${e.reps} · ${aberto ? 'fechar' : 'abrir'}</small></button>
+            ${botaoAjuda(e.id)}
+          </div>`;
+        document.getElementById('cartoes').append(cartao);
+
+        cartao.querySelector('.titulo').addEventListener('click', () => {
+          atual.aberto = aberto ? null : e.id;
+          salvarAtual();
+          checklist();
+        });
+        cartao.querySelector('.marcar').addEventListener('click', () => marcar(e));
+        if (aberto) preencher(cartao, e, aviso);
+      }
+
+      ligar('voltar', () => inicio());
+      ligar('terminar', async () => {
+        const faltam = lista.filter((e) => !atual.ok[e.id]).length;
+        if (faltam && !(await perguntar(`${faltam} exercício(s) sem marcar não entram no total. Terminar mesmo assim?`))) return;
+        terminar();
+      });
+    }
+
+    // Marca (ou desmarca) e já abre o próximo que falta
+    function marcar(e) {
+      if (atual.ok[e.id]) {
+        delete atual.ok[e.id];
+        salvarAtual();
+        return checklist();
+      }
+      if (!podeMarcar(e)) {
+        atual.aberto = e.id;
+        return checklist('Preencha carga e repetições (só números) das séries que você fez.');
+      }
+      atual.ok[e.id] = true;
+      const proximo = TREINOS[atual.treino].exercicios.find((outro) => !atual.ok[outro.id]);
+      atual.aberto = proximo?.id || null;
+      salvarAtual();
+      checklist();
+      if (proximo) document.getElementById('cartao-' + proximo.id).scrollIntoView({ block: 'nearest' });
+    }
+
+    // Parte de dentro do cartão aberto: os campos de cada série
+    function preencher(cartao, e, aviso) {
+      const anterior = ultimaVez(e.id);
+      const series = seriesDe(e);
+
+      cartao.insertAdjacentHTML('beforeend', `
+        ${e.dica ? `<p>${e.dica}</p>` : ''}
+        ${e.ajuda ? '<p>Anote o peso de ajuda. Ele não entra no total.</p>' : ''}
+        ${anterior ? `<p>Última vez: ${anterior.map((s) => `${s.kg}×${s.reps}`).join(' · ')}</p>` : ''}
+        <div class="linha"><span>#</span><span>${e.ajuda ? 'kg de ajuda' : 'kg'}</span><span>repetições</span></div>
+        <div class="linhas"></div>
+        <button class="mais">+ Adicionar série</button>
+        <p class="aviso">${aviso}</p>
+        ${atual.ok[e.id] ? '' : '<button class="principal ok">✓ Feito, próximo</button>'}
+      `);
+
+      const linhas = cartao.querySelector('.linhas');
+      const campos = [];
+      series.forEach((serie, i) => {
+        const linha = document.createElement('div');
+        linha.className = 'linha';
+        linha.innerHTML = `<span>${i + 1}</span>
+          <input inputmode="decimal" aria-label="Carga da série ${i + 1}">
+          <input inputmode="numeric" aria-label="Repetições da série ${i + 1}">`;
+        const [campoKg, campoReps] = linha.querySelectorAll('input');
+        campos.push({ kg: campoKg, reps: campoReps });
+
+        for (const [nome, campo] of [['kg', campoKg], ['reps', campoReps]]) {
+          campo.value = serie[nome];
+          campo.addEventListener('focus', () => campo.select());
+          campo.addEventListener('input', () => {
+            const antes = serie[nome];
+            serie[nome] = campo.value.trim();
+            // Para não digitar várias vezes: repete nas séries de baixo
+            // que estão vazias ou que tinham o mesmo valor
+            for (let j = i + 1; j < series.length; j++) {
+              if (series[j][nome] !== '' && series[j][nome] !== antes) break;
+              series[j][nome] = serie[nome];
+              campos[j][nome].value = serie[nome];
+            }
+            salvarAtual(); // salva a cada toque: se fechar, não perde
+          });
+        }
+        linhas.append(linha);
+      });
+
+      cartao.querySelector('.mais').addEventListener('click', () => {
+        series.push({ ...series[series.length - 1] });
+        salvarAtual();
+        checklist();
+      });
+      cartao.querySelector('.ok')?.addEventListener('click', () => marcar(e));
+    }
+
+    // ===== 5. FIM DO TREINO =====
+
+    // Monta as dicas de acordo com o treino que você acabou de fazer
+    function dicasDeRecuperacao(letra, total, anterior, quantasSeries) {
+      const musculos = TREINOS[letra].nome.toLowerCase();
+      const dicas = [
+        'Faça uma refeição com proteína nas próximas horas (cerca de 20 a 40 g): frango, ovos, carne, iogurte ou um shake de whey, se você usa.',
+        musculos === 'pernas'
+          ? 'Treino de pernas gasta bastante energia: inclua um bom prato de carboidrato, como arroz, batata, macarrão ou fruta.'
+          : 'Acompanhe com carboidrato, como arroz, pão, batata ou banana.',
+        'Beba água ao longo do dia e durma de 7 a 9 horas. É dormindo que o corpo mais se recupera.',
+      ];
+
+      if (quantasSeries < 10) {
+        dicas.push('Treino curto hoje. Tudo bem: o que conta é voltar no próximo.');
+      } else if (anterior && total > anterior.total) {
+        dicas.push('Você levantou mais que da última vez. Capriche no descanso e evite treinar pesado esses mesmos músculos amanhã.');
+      } else if (anterior && total < anterior.total * 0.9) {
+        dicas.push('O total caiu em relação à última vez. Veja se dormiu e comeu bem. Se o cansaço continuar, vale pegar mais leve.');
+      }
+
+      // Procura o próximo dia útil com o mesmo treino
+      const hoje = new Date().getDay();
+      for (let passo = 1; passo <= 7; passo++) {
+        const dia = (hoje + passo) % 7;
+        if (AGENDA[dia] && TREINOS[AGENDA[dia]].nome.toLowerCase() === musculos) {
+          dicas.push(`Próximo treino de ${musculos}: ${DIAS[dia]}. Dor muscular leve é normal; dor aguda ou na articulação não é.`);
+          break;
+        }
+      }
+      return dicas;
+    }
+
+    function terminar() {
+      const feitos = {};
+      let total = 0;
+      let quantasSeries = 0;
+
+      for (const e of TREINOS[atual.treino].exercicios) {
+        if (!atual.ok[e.id]) continue;
+        const series = atual.series[e.id].filter(serieCompleta);
+        if (!series.length) continue;
+        feitos[e.id] = series;
+        quantasSeries += series.length;
+        if (e.ajuda) continue; // peso de ajuda não é peso levantado
+        // total = soma de (carga × repetições × vezes)
+        for (const s of series) total += numero(s.kg) * numero(s.reps) * (e.vezes || 1);
+      }
+
+      const quantos = Object.keys(feitos).length;
+      const anterior = historico.find((t) => t.treino === atual.treino);
+
+      if (quantos) {
+        const registro = { treino: atual.treino, data: atual.data, total, feitos, quando: Date.now() };
+        historico.unshift(registro);
+        gravar('treinos-historico', historico);
+        enviarParaNuvem(registro);
+      }
+      const letra = atual.treino;
+      const dicas = dicasDeRecuperacao(letra, total, anterior, quantasSeries);
+      atual = null;
+      salvarAtual();
+
+      const ligar = desenhar(quantos ? `
+        <h1>Treino ${letra} concluído!</h1>
+        <p class="total">${kg(total)}</p>
+        <p>levantados no total</p>
+        ${cartaoFogo()}
+        <p>${quantos} exercício${quantos > 1 ? 's' : ''} · ${quantasSeries} série${quantasSeries > 1 ? 's' : ''}</p>
+        ${anterior ? `<p>Da última vez: ${kg(anterior.total)}</p>` : ''}
+        <h2>Para recuperar bem hoje</h2>
+        <ul>${dicas.map((d) => `<li>${d}</li>`).join('')}</ul>
+        <p>Dicas gerais. Se tiver alguma restrição de saúde ou alimentar, converse com um nutricionista.</p>
+        <button class="principal" id="fim">Voltar ao início</button>
+      ` : `
+        <h1>Nada registrado</h1>
+        <p>Você pulou todos os exercícios, então não salvei o treino.</p>
+        <button class="principal" id="fim">Voltar ao início</button>
+      `);
+      ligar('fim', () => inicio());
+    }
+
+    // ===== 6. CÓPIA NA NUVEM (só no link publicado) =====
+    // O aparelho guarda tudo; a nuvem é uma segunda cópia, privada, para não perder.
+    let gaveta = null; // fica null quando o app é aberto como arquivo
+
+    async function enviarParaNuvem(registro) {
+      if (!gaveta) return;
+      try { await gaveta.doc(String(registro.quando)).set(registro); }
+      catch { console.warn('Sem nuvem agora. Envio na próxima vez.'); }
+    }
+
+    // Treinos antigos não tinham horário: monta um a partir da data dd/mm/aaaa
+    const horario = (t) => t.quando || new Date(t.data.split('/').reverse().join('-') + 'T12:00').getTime();
+
+    async function ligarNuvem() {
+      try {
+        const [db, user] = await Promise.all([window.claude?.use('db'), window.claude?.use('user')]);
+        if (!db || !user) return;
+        const pasta = db.collection('data/users/' + await user.id());
+        const resposta = await pasta.get();
+        gaveta = pasta;
+
+        const juntos = new Map(resposta.docs.map((d) => [d.data().quando, d.data()]));
+        for (const t of historico) {
+          t.quando = horario(t);
+          if (!juntos.has(t.quando)) { juntos.set(t.quando, t); enviarParaNuvem(t); }
+        }
+        historico = [...juntos.values()].sort((a, b) => b.quando - a.quando);
+        gravar('treinos-historico', historico);
+        if (document.querySelector('nav')) inicio(); // só redesenha a tela inicial
+      } catch {
+        console.warn('Nuvem indisponível. Os treinos ficam neste aparelho.');
+      }
+    }
+
+    inicio();
+    ligarNuvem();
+
+    // Liga o modo sem sinal (só no app hospedado, não no link do Claude)
+    if (!window.claude && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js').catch(() => console.warn('Sem modo offline.'));
+      navigator.storage?.persist?.(); // pede ao celular para não apagar os treinos
+    }
+  </script>
+</body>
+</html>
